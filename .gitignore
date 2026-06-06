@@ -1,0 +1,26 @@
+# secrets
+.env
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# data (generated; keep folders via .gitkeep)
+data/raw_data/*
+data/good_data/*
+data/bad_data/*
+data/archived_data/*
+!data/**/.gitkeep
+
+# model artifacts
+model_service/app/artifacts/*.joblib
+mlflow-artifacts/
+
+# os / editor
+.DS_Store
+.idea/
+.vscode/

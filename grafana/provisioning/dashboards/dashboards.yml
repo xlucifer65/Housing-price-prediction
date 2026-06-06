@@ -1,0 +1,9 @@
+# Loads any dashboard JSON files dropped into this folder.
+# Defense 2: add data-quality + drift dashboard JSON files here.
+apiVersion: 1
+
+providers:
+  - name: DSP Dashboards
+    type: file
+    options:
+      path: /etc/grafana/provisioning/dashboards

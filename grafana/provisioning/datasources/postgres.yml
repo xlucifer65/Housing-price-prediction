@@ -1,0 +1,16 @@
+# Auto-provisions the PostgreSQL datasource so Grafana dashboards query the app DB.
+apiVersion: 1
+
+datasources:
+  - name: DSP Postgres
+    type: postgres
+    access: proxy
+    url: db:5432
+    user: ${POSTGRES_USER}
+    secureJsonData:
+      password: ${POSTGRES_PASSWORD}
+    jsonData:
+      database: ${POSTGRES_DB}
+      sslmode: disable
+      postgresVersion: 1600
+    isDefault: true

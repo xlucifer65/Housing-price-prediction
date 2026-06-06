@@ -1,0 +1,24 @@
+name: CD
+
+# Defense 2: automated GitHub Release on merge to main (semantic versioning).
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          # auto-bump a v-tag and auto-generate notes from commits.
+          # Replace tag_name with your own semver bump strategy if preferred.
+          tag_name: v1.0.${{ github.run_number }}
+          generate_release_notes: true
