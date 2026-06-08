@@ -1,0 +1,21 @@
+flowchart TD
+    R[Repo + folders + .env] --> FC[features.py contract]
+    FC --> SCR[split + inject scripts]
+    FC --> TR[train_baseline.py]
+    DS[train.csv] --> TR
+    TR --> MJ[model.joblib]
+    FC --> API[model_service API]
+    MJ --> API
+    AR2[db schema models.py] --> API
+    API --> WEB[webapp]
+    API --> CORE[core stack up]
+    WEB --> CORE
+    CORE --> AIMG[airflow GX image]
+    AIMG --> AENV[airflow 3.x services]
+    FC --> GX[gx_validation.py]
+    AENV --> ING[ingestion_dag]
+    GX --> ING
+    ING --> PRED[prediction_dag]
+    ING --> NGX[nginx Data Docs]
+    PRED --> MON[Grafana + MLflow + training_dag D2]
+    CORE --> CI[CI/CD]

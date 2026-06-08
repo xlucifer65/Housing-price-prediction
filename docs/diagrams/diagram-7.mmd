@@ -1,0 +1,5 @@
+flowchart LR
+    L[load_data] --> T[train_model] --> SS[save_training_stats] --> E[evaluate_candidate] --> G{promote?}
+    G -->|yes| P[promote_to_champion] --> N[notify_api_reload]
+    P --> AR[archive_data]
+    G -->|no| SK[skip_promotion → ML alert]

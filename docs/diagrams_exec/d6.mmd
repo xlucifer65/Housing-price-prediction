@@ -1,0 +1,19 @@
+erDiagram
+    PREDICTIONS { int id PK
+        float prediction
+        string model_version
+        string source
+        json features
+        datetime created_at }
+    INGESTION_STATS { int id PK
+        string file_name
+        string criticality
+        int total_rows
+        int invalid_rows
+        datetime created_at }
+    TRAINING_STATS { int id PK
+        string model_version
+        string feature_name
+        float mean
+        json distribution
+        datetime created_at }

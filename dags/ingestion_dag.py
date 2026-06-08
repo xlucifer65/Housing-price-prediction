@@ -23,12 +23,16 @@ from ingestion_utils import compute_criticality, should_alert, split_good_bad
 RAW_DIR = os.getenv("RAW_DATA_DIR", "/opt/airflow/data/raw_data")
 GOOD_DIR = os.getenv("GOOD_DATA_DIR", "/opt/airflow/data/good_data")
 BAD_DIR = os.getenv("BAD_DATA_DIR", "/opt/airflow/data/bad_data")
+# base URL where nginx serves the GX Data Docs (clickable link in Teams alerts)
+DATA_DOCS_URL = os.getenv("DATA_DOCS_URL", "http://localhost:8081")
 
 
 @dag(
     schedule="* * * * *",  # every minute
     start_date=datetime(2026, 1, 1),
     catchup=False,
+    # serialize: one file per run, and avoid concurrent access to the GX file context
+    max_active_runs=1,
     tags=["dsp", "ingestion"],
 )
 def ingestion_dag():
@@ -47,15 +51,19 @@ def ingestion_dag():
     def validate_data(payload: dict | None) -> dict | None:
         if payload is None:
             return None
-        df = pd.read_json(payload["data"], orient="records")
-        # TODO(GX): build an Expectation Suite + ValidationDefinition + Checkpoint
-        #           (Great Expectations v1.x / GX Core) and derive the invalid mask
-        #           + per-category error counts from the validation result.
-        # Placeholder: treat rows with any null as invalid so the pipeline runs.
-        invalid_mask = df.isnull().any(axis=1).tolist()
-        missing_column = False  # TODO: set from GX schema expectation
-        total = len(df)
-        invalid = int(sum(invalid_mask))
+        from io import StringIO
+
+        from gx_validation import validate_dataframe  # GX 1.x (GX Core)
+
+        df = pd.read_json(StringIO(payload["data"]), orient="records")
+        # Real Great Expectations validation: Suite + Validation Definition +
+        # Checkpoint, returning the per-row invalid mask + per-category counts.
+        gx_result = validate_dataframe(df, run_name=os.path.basename(payload["path"]))
+        invalid_mask = gx_result["invalid_mask"]
+        missing_column = gx_result["missing_column"]
+        total = gx_result["total_rows"]
+        invalid = gx_result["invalid_rows"]
+        cat = gx_result["category_errors"]
         criticality = compute_criticality(total, invalid, missing_column)
         return {
             "path": payload["path"],
@@ -65,11 +73,11 @@ def ingestion_dag():
             "stats": {
                 "total_rows": total,
                 "invalid_rows": invalid,
-                "completeness_errors": invalid,  # TODO: real per-category counts from GX
-                "validity_errors": 0,
-                "consistency_errors": 0,
-                "schema_errors": int(missing_column),
-                "type_errors": 0,
+                "completeness_errors": cat["completeness"],
+                "validity_errors": cat["validity"],
+                "consistency_errors": cat["consistency"],
+                "schema_errors": cat["schema"],
+                "type_errors": cat["type"],
             },
         }
 
@@ -77,9 +85,29 @@ def ingestion_dag():
     def save_statistics(result: dict | None) -> None:
         if result is None:
             return
-        # TODO(PostgresHook): INSERT result["stats"] + criticality into ingestion_stats.
-        # Use an Airflow Connection (postgres_default), not a hardcoded DSN.
-        print("save_statistics:", result["criticality"], result["stats"])
+        # Persist the GX summary to ingestion_stats via PostgresHook, using the
+        # Airflow Connection `postgres_dsp` (AIRFLOW_CONN_POSTGRES_DSP) — no hardcoded DSN.
+        from airflow.providers.postgres.hooks.postgres import PostgresHook
+
+        s = result["stats"]
+        hook = PostgresHook(postgres_conn_id="postgres_dsp")
+        hook.run(
+            """
+            INSERT INTO ingestion_stats
+                (file_name, criticality, total_rows, invalid_rows,
+                 completeness_errors, validity_errors, consistency_errors,
+                 schema_errors, type_errors, created_at)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, NOW())
+            """,
+            parameters=(
+                os.path.basename(result["path"]),
+                result["criticality"],
+                s["total_rows"], s["invalid_rows"],
+                s["completeness_errors"], s["validity_errors"], s["consistency_errors"],
+                s["schema_errors"], s["type_errors"],
+            ),
+        )
+        print("save_statistics: wrote ingestion_stats row", result["criticality"], s)
 
     @task
     def send_alerts(result: dict | None) -> None:
@@ -87,17 +115,27 @@ def ingestion_dag():
             return
         if not should_alert(result["criticality"]):
             return  # no alert for low/none — avoid alert fatigue
-        # TODO(GX Data Docs): build the HTML report; TODO(Teams): post webhook to
-        #                     the 'Data Quality Alerts' channel with criticality + summary.
-        print(f"ALERT [{result['criticality']}] for {result['path']}")
+        from alerts import build_dq_alert, post_alert
+
+        webhook = os.getenv("TEAMS_DATA_QUALITY_WEBHOOK", "")
+        file_name = os.path.basename(result["path"])
+        report_url = f"{DATA_DOCS_URL}/index.html"
+        payload = build_dq_alert(result["criticality"], result["stats"], file_name, report_url)
+        if not webhook:
+            # no webhook configured (e.g. local dev) — log instead of failing the DAG
+            print(f"ALERT [{result['criticality']}] {file_name} (no TEAMS webhook set)")
+            return
+        status = post_alert(webhook, payload)
+        print(f"Teams alert sent [{result['criticality']}] {file_name} -> HTTP {status}")
 
     @task
     def split_and_save_data(result: dict | None) -> None:
         if result is None:
             return
+        from io import StringIO
         os.makedirs(GOOD_DIR, exist_ok=True)
         os.makedirs(BAD_DIR, exist_ok=True)
-        df = pd.read_json(result["data"], orient="records")
+        df = pd.read_json(StringIO(result["data"]), orient="records")
         parts = split_good_bad(df, result["invalid_mask"])
         base = os.path.basename(result["path"])
         if len(parts["bad"]) == 0:

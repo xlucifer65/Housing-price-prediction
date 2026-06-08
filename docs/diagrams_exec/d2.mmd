@@ -1,0 +1,5 @@
+flowchart TB
+    RY[Rayyan: API, Model, MLflow] --- API[api] & MODEL[model.joblib] & TRAIN[training_dag]
+    MA[Marwane: Ingestion, GX, DQ] --- ING[ingestion_dag] & GXV[gx_validation] & NGX[nginx]
+    AR[Arman: DB, Prediction, Drift] --- DB[(db)] & PRED[prediction_dag]
+    SP[Sai-Prasad: UI, Docker, CI/CD] --- UI[webapp] & COMPOSE[docker-compose] & CICD[workflows]

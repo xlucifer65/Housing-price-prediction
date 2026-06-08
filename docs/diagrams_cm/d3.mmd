@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant SP as Sai-Prasad
+    participant RY as Rayyan
+    participant AR as Arman
+    participant MA as Marwane
+    SP->>RY: repo + features.py ready (S005) → build API/model
+    RY->>AR: API contract + schema needs (S015) → wire DB
+    AR->>SP: DB+API ready (S017) → compose + UI
+    SP->>MA: stack up + airflow image (S024) → ingestion+GX
+    MA->>AR: good_data flowing (S029) → prediction DAG
+    AR->>RY: predictions persisting → training DAG (D2)

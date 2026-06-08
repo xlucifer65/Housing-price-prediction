@@ -42,7 +42,11 @@ def prediction_dag():
         files = sorted(glob.glob(os.path.join(GOOD_DIR, "*.csv")))
         new = [f for f in files if os.path.getmtime(f) > last]
         if not new:
-            # skip the ENTIRE dag run, not just this task
+            # No new data: skip downstream. NOTE: raising AirflowSkipException skips the
+            # TASKS; Airflow 3.x then computes the run as 'success' (all-skipped leaves).
+            # Forcing the DagRun state to 'skipped' from inside a task does NOT persist
+            # (the scheduler overwrites it on finalisation) — verified 2026-06-06.
+            # See docs/PROFESSOR_REQUIREMENTS_AUDIT.md D1-30 for the open approach.
             raise AirflowSkipException("No new data in good_data")
         Variable.set("last_prediction_ts", str(max(os.path.getmtime(f) for f in new)))
         return new

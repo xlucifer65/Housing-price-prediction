@@ -1,0 +1,11 @@
+sequenceDiagram
+    actor U as User
+    participant S as Streamlit
+    participant A as FastAPI
+    participant D as Postgres
+    U->>S: submit features
+    S->>A: POST /predict
+    A->>A: Pydantic validate
+    A->>D: INSERT predictions
+    A-->>S: prediction JSON
+    S-->>U: render result

@@ -1,0 +1,2 @@
+# Extra Python deps baked into the Airflow image (Defense 1 + 2).
+great-expectations>=1.3,<2

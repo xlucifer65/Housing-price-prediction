@@ -1,0 +1,5 @@
+flowchart LR
+    R[read_data] --> V[validate_data]
+    V --> S[save_statistics]
+    V --> A[send_alerts]
+    V --> SP[split_and_save_data]

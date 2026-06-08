@@ -20,6 +20,15 @@ data/archived_data/*
 model_service/app/artifacts/*.joblib
 mlflow-artifacts/
 
+# Great Expectations project (rebuilt at runtime by dags/gx_validation.py)
+gx/*
+!gx/README.md
+
+# doc build intermediates (keep .md, .pdf, .tex, diagram PNGs)
+docs/*.html
+docs/*.pdf.md
+docs/.puppeteer.json
+
 # os / editor
 .DS_Store
 .idea/

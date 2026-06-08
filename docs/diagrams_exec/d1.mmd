@@ -1,0 +1,9 @@
+flowchart LR
+    UI[Streamlit] --> API[FastAPI]
+    API --> DB[(PostgreSQL)]
+    API --> MODEL[(model.joblib)]
+    ING[ingestion_dag] --> GX[Great Expectations]
+    ING --> DB
+    PRED[prediction_dag] --> API
+    GRAF[Grafana] --> DB
+    NGX[nginx] --> DOCS[GX Data Docs]

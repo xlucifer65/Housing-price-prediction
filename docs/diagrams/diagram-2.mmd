@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant T as Training DAG
+    participant A as API (/reload-model)
+    participant H as ModelHolder (lock)
+    participant U as User request (/predict)
+    T->>A: POST /reload-model
+    A->>H: acquire lock → load champion → release
+    U->>A: POST /predict (concurrent)
+    A->>H: acquire lock → predict → release
+    Note over H: lock serialises swap vs predict — no torn reads

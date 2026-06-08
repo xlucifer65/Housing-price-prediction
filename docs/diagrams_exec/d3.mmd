@@ -1,0 +1,9 @@
+flowchart LR
+    subgraph compose[docker compose stack]
+      db[(db:5432)]; api[api:8000]; web[webapp:8501]
+      sch[airflow-scheduler]; dp[dag-processor]; as[apiserver:8080]
+      mlf[mlflow:5000]; graf[grafana:3000]; ngx[nginx:8081]
+    end
+    db --> api --> web
+    db --> sch; dp --> sch; sch --> as
+    db --> graf

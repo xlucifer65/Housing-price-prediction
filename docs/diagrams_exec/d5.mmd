@@ -1,0 +1,6 @@
+flowchart LR
+    RAW[raw_data] --> ING[validate_data/GX] --> GOOD[good_data]
+    ING --> BAD[bad_data]
+    ING --> ST[(ingestion_stats)]
+    GOOD --> PRED[prediction] --> P[(predictions)]
+    GOOD --> ARCH[archived_data]

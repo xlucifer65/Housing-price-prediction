@@ -1,0 +1,20 @@
+flowchart LR
+    A[Raw Data<br/>raw_data/] --> B{Great Expectations<br/>validate_data}
+    B -->|all clean| C[good_data/]
+    B -->|all bad| D[bad_data/]
+    B -->|mixed| C
+    B -->|mixed| D
+    B --> S[(ingestion_stats)]
+    B -->|medium/high| AL[Teams Alert + Data Docs]
+    C --> P{prediction_dag<br/>every 2 min}
+    P -->|batch| API[FastAPI /predict]
+    API --> PRED[(predictions)]
+    C --> T{training_dag<br/>scheduled}
+    T --> MLF[MLflow: register candidate]
+    MLF --> EV{candidate ≥ champion?}
+    EV -->|yes| PR[Promote @champion]
+    EV -->|no| MLA[Teams: ML Alert]
+    PR --> RL[API /reload-model]
+    PR --> ARCH[archived_data/]
+    PRED --> G[Grafana dashboards]
+    S --> G

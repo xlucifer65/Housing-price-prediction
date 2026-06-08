@@ -1,0 +1,52 @@
+flowchart TB
+    User([👤 User / Analyst])
+
+    subgraph FE["Front-End (port 8501)"]
+        ST[Streamlit Web App<br/>Prediction + Past Predictions pages]
+    end
+
+    subgraph BE["Back-End (port 8000)"]
+        API[FastAPI Model Service<br/>/health /predict /past-predictions /reload-model]
+        ML[(model.joblib<br/>scikit-learn pipeline)]
+    end
+
+    subgraph DATA["Data Layer (port 5432)"]
+        PG[(PostgreSQL<br/>predictions / ingestion_stats / training_stats<br/>+ airflow metadata DB)]
+    end
+
+    subgraph ORCH["Orchestration — Apache Airflow (port 8080)"]
+        ING[ingestion_dag<br/>every 1 min]
+        PRED[prediction_dag<br/>every 2 min]
+        TRAIN[training_dag<br/>scheduled]
+    end
+
+    subgraph MLOPS["MLOps & Monitoring"]
+        MLF[MLflow Registry<br/>port 5000]
+        GRAF[Grafana Dashboards<br/>port 3000]
+        NGX[nginx — GX Data Docs<br/>port 8081]
+        GX{{Great Expectations}}
+    end
+
+    User --> ST
+    ST -->|HTTP JSON| API
+    API --> ML
+    API -->|SQLAlchemy| PG
+
+    ING -->|reads| RAW[/data/raw_data/]
+    ING --> GX
+    ING -->|good/bad split| GOOD[/data/good_data/]
+    ING -->|PostgresHook| PG
+    ING -->|Data Docs| NGX
+    ING -->|alert| TEAMS1[Teams: Data Quality]
+
+    PRED -->|reads| GOOD
+    PRED -->|batch HTTP| API
+
+    TRAIN -->|reads| GOOD
+    TRAIN --> MLF
+    TRAIN -->|/reload-model| API
+    TRAIN -->|archive| ARCH[/data/archived_data/]
+
+    GRAF -->|SQL| PG
+    GRAF -->|alert| TEAMS2[Teams: ML Alerts]
+    MLF --> ML
