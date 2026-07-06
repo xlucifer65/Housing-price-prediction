@@ -2,9 +2,10 @@
 
     check_for_new_data -> make_predictions
 
-If there is no new data in good_data, the WHOLE dag run is marked skipped
-(via AirflowSkipException), not just the make_predictions task.
-Files in good_data are NOT moved here — only the training DAG archives them.
+If there is no new data in good_data, check_for_new_data itself raises
+AirflowSkipException, so BOTH tasks show as skipped in the Grid view (not
+just make_predictions downstream). Files in good_data are NOT moved here —
+only the training DAG archives them.
 """
 from __future__ import annotations
 
@@ -42,7 +43,9 @@ def prediction_dag():
         files = sorted(glob.glob(os.path.join(GOOD_DIR, "*.csv")))
         new = [f for f in files if os.path.getmtime(f) > last]
         if not new:
-            # skip the ENTIRE dag run, not just this task
+            # Raise from check_for_new_data itself (not just make_predictions) so this
+            # task is also marked skipped, and make_predictions skips too via the default
+            # trigger rule — both tasks show "skipped" in the Grid view, matching the spec.
             raise AirflowSkipException("No new data in good_data")
         Variable.set("last_prediction_ts", str(max(os.path.getmtime(f) for f in new)))
         return new
