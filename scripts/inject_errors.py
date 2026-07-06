@@ -27,7 +27,8 @@ from features import CATEGORICAL_FEATURES, NUMERIC_FEATURES
 # outlier      : absurd statistical outlier
 # impossible   : YearBuilt in the future
 ERROR_TYPES = [
-    "completeness", "validity", "consistency", "type", "duplicate", "outlier", "impossible",
+    "completeness", "validity", "consistency", "schema", "type",
+    "duplicate", "outlier", "impossible",
 ]
 
 
