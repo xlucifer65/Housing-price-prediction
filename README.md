@@ -4,8 +4,11 @@ End-to-end MLOps application for the EPITA DSP project, built around the Kaggle
 [House Prices: Advanced Regression Techniques](https://www.kaggle.com/c/house-prices-advanced-regression-techniques)
 dataset (tabular regression, target = `SalePrice`, metric = RMSE).
 
-> **Scaffold status.** Defense 1 services are wired and runnable. Great Expectations,
-> MLflow, Grafana dashboards, and Teams alerts are stubbed with clearly marked `TODO`s.
+> **Status: Defense 1 complete.** All Defense 1 components are implemented (not
+> stubbed): FastAPI + Streamlit + PostgreSQL, ingestion DAG with real Great
+> Expectations validation + PostgresHook stats + Teams alerts, and the
+> prediction DAG. Defense 2 (MLflow training/registry, Grafana dashboards,
+> CD release automation) is tracked separately — see "What's left to implement".
 
 ## Use case
 
@@ -81,7 +84,7 @@ docker compose up --build
 Then open:
 - Streamlit UI → http://localhost:8501
 - API docs → http://localhost:8000/docs
-- Airflow → http://localhost:8080 (admin / admin)
+- Airflow → http://localhost:8080 (SimpleAuthManager, `AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS=true` — check the `airflow-apiserver` container logs on first boot for the generated login if prompted)
 - Grafana → http://localhost:3000 (admin / admin)
 
 ## Generating corrupted data (to demo validation)
@@ -105,14 +108,12 @@ flake8 .
 pytest -q
 ```
 
-## What's left to implement
+## What's left to implement (Defense 2)
 
-- **Great Expectations** validation in `dags/ingestion_dag.py:validate_data` (`gx/README.md`)
-- **PostgresHook** writes for `ingestion_stats` (currently a print stub)
-- **Teams** webhooks for Data Quality / ML alerts
 - **MLflow** training + registry + `@champion` promotion (`dags/training_dag.py`)
-- **Grafana** dashboards (2× 4 panels) + alerts
+- **Grafana** dashboards (data-quality + drift/prediction panels) + alerts
 - Wire `/reload-model` to the MLflow registry (logic is in `model_service/app/ml.py`)
+- **CD**: verify the GitHub Release workflow (`.github/workflows/cd.yml`) on a real merge to `main`
 
 ## Git workflow (per spec)
 
