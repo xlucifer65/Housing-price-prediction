@@ -51,7 +51,16 @@ The webapp talks **only** to the API — never to the model or DB directly.
 ## Quick start
 
 ```bash
-# 0. config
+# 0a. get the dataset (NOT committed — download from Kaggle once)
+#     https://www.kaggle.com/c/house-prices-advanced-regression-techniques/data
+#     or with the Kaggle CLI:
+pip install kaggle   # place your kaggle.json token in ~/.kaggle/
+kaggle competitions download -c house-prices-advanced-regression-techniques
+unzip house-prices-advanced-regression-techniques.zip \
+  -d ~/Downloads/house-prices-advanced-regression-techniques
+#     you only need train.csv; adjust the paths below if you saved it elsewhere.
+
+# 0b. config
 cp .env.example .env
 
 # 1. train the baseline model (writes the joblib the API loads at startup)
